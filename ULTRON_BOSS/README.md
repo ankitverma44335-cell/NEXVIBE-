@@ -96,7 +96,7 @@ Only install when you enable later phases:
 
 - [x] **PHASE 1:** Project structure, futuristic desktop UI, Master Agent, basic chat, SQLite history foundation, and automated tests.
 - [x] **PHASE 2:** Full implementation of Agent Manager, all six specialist agents (Coding sandbox + unittest runner, File Management with path/secret/delete guards, Research pluggable provider + local notes, Security secret redaction + audit log, Voice diagnostics + Hindi/English switch, System allow-list dry-run), and Holographic HUD desktop UI upgrade.
-- [ ] **PHASE 3:** Advanced task routing, interactive permission approval dialogs, and full task history view.
+- [x] **PHASE 3:** Advanced task routing (confidence scoring + Hinglish support), interactive Boss approval queue & hologram modal popup (`approve`/`deny`), and searchable SQLite task history viewer dialog.
 - [ ] **PHASE 4:** Voice input (STT) and speech output (TTS) for Hindi & English.
 - [ ] **PHASE 5:** Optional Gemini free-tier API integration & Ollama local adapter.
 - [ ] **PHASE 6:** Safe Windows 11 system controls (Notepad, Calculator, browser, volume, RAM check).

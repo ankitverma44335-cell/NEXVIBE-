@@ -16,6 +16,7 @@ from tkinter import scrolledtext
 from core.master_agent import UltronMasterAgent
 from core.models import AgentResult, RiskLevel
 from desktop import theme
+from desktop.dialogs import show_approval_dialog, show_history_dialog
 from desktop.hand_tracker import HandGestureTracker
 from desktop.hologram_widget import UltronHologramWidget
 
@@ -243,6 +244,19 @@ class UltronDesktopApp:
             command=self._on_stop_task,
         ).pack(side=tk.RIGHT, padx=4, pady=2)
 
+        tk.Button(
+            header,
+            text="📜 HISTORY",
+            font=theme.FONT_SMALL,
+            bg=theme.BG_INPUT,
+            fg=theme.ACCENT_BLUE,
+            relief=tk.FLAT,
+            padx=8,
+            pady=1,
+            cursor="hand2",
+            command=lambda: show_history_dialog(self.root, self.master_agent.db),
+        ).pack(side=tk.RIGHT, padx=4, pady=2)
+
         self.chat_area = scrolledtext.ScrolledText(
             console,
             wrap=tk.WORD,
@@ -413,6 +427,23 @@ class UltronDesktopApp:
 
         self._append_chat(sender, result.message, tag=tag)
         self._refresh_agents_dock()
+
+        # Phase 3: Open interactive hologram approval popup for HIGH-risk queued requests.
+        approval_id = result.data.get("approval_id")
+        if result.requires_approval and result.risk_level == RiskLevel.HIGH and approval_id and approval_id != "N/A":
+            def _handle_decision(approved: bool, aid: str = str(approval_id)) -> None:
+                res = self.master_agent.approve_request(aid) if approved else self.master_agent.deny_request(aid)
+                self._append_chat("SECURITY", res.message, tag="agent" if approved else "warn")
+                self._refresh_agents_dock()
+
+            show_approval_dialog(
+                self.root,
+                approval_id=str(approval_id),
+                command=text,
+                risk_level=result.risk_level.value,
+                reason=result.approval_reason,
+                on_decide=_handle_decision,
+            )
 
     def _on_stop_task(self) -> None:
         self.master_agent.stop_current_task()
