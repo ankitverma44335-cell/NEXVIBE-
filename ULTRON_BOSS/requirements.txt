@@ -12,5 +12,9 @@
 # --- Phase 6: Lightweight System Metrics ---
 # psutil>=6.0.0
 
+# --- Optional: Webcam Hand Gesture Control for 3D Hologram ---
+# opencv-python>=4.9.0
+# mediapipe>=0.10.14
+
 # --- Development / Testing (Optional) ---
 # pytest>=8.0.0

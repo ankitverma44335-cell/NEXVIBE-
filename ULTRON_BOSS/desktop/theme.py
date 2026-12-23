@@ -1,32 +1,34 @@
-"""Futuristic holographic HUD theme palette and typography for ULTRON BOSS."""
+"""Crimson 3D hologram HUD palette modeled after neural-sphere aesthetics."""
 
-# Deep Space Hologram Backgrounds
-BG_ROOT = "#02060d"        # Void obsidian blue-black
-BG_PANEL = "#050d1a"       # Translucent-feel dark glass navy
-BG_CARD = "#08162b"        # Elevated holo panel
-BG_INPUT = "#040b17"       # Console input well
+# Pure Void Hologram Backgrounds
+BG_ROOT = "#000000"         # Deep black void so crimson hologram glows brightly
+BG_PANEL = "#070308"        # Smoked dark obsidian panel
+BG_CARD = "#12060c"         # Subtle crimson-tinted HUD card
+BG_INPUT = "#050205"        # Console input well
 
-# Hologram Glow Accents
-ACCENT_RED = "#ff2850"     # ULTRON crimson core
-ACCENT_RED_DIM = "#5c1022"
-ACCENT_BLUE = "#00f0ff"    # Holographic cyan
-ACCENT_BLUE_MID = "#1a7cff"  # Electric HUD blue
-ACCENT_BLUE_DIM = "#083a4d"
-ACCENT_GREEN = "#1dff9b"   # Active holo readout
-ACCENT_WARN = "#ffb020"    # Approval / caution
+# Glowing Crimson Core + Subtle Cyan Boss Accent
+ACCENT_CORE = "#ffe6eb"     # White-hot center glow
+ACCENT_RED_BRIGHT = "#ff3b5c"
+ACCENT_RED = "#e6193c"      # Primary crimson hologram
+ACCENT_RED_DARK = "#6b0d1f"
+ACCENT_RED_DIM = "#380711"
+
+ACCENT_BLUE = "#00e5ff"     # Supreme Boss authority accent
+ACCENT_BLUE_DIM = "#063b47"
+ACCENT_GREEN = "#1dff9b"    # Live agent ready indicator
+ACCENT_WARN = "#ffb020"     # Approval required
 
 # Text
-TEXT_PRIMARY = "#e8f8ff"
-TEXT_SECONDARY = "#7ec8e3"
-TEXT_MUTED = "#446e87"
+TEXT_PRIMARY = "#f7e9ec"
+TEXT_SECONDARY = "#c98b97"
+TEXT_MUTED = "#7a4e57"
 
-# Hologram Grid & Borders
-BORDER = "#12425e"
-BORDER_GLOW = "#00c8ff"
-SCANLINE = "#061526"
+# Borders
+BORDER = "#3b101b"
+BORDER_GLOW = "#ff2850"
 
 # Fonts (cross-platform fallbacks handled by Tk)
-FONT_TITLE = ("Segoe UI", 16, "bold")
+FONT_TITLE = ("Segoe UI", 13, "bold")
 FONT_SUBTITLE = ("Segoe UI", 9, "bold")
 FONT_BODY = ("Segoe UI", 10)
 FONT_BODY_BOLD = ("Segoe UI", 10, "bold")
