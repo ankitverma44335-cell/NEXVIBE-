@@ -1,26 +1,29 @@
-"""Futuristic dark theme palette and typography for ULTRON BOSS."""
+"""Futuristic holographic HUD theme palette and typography for ULTRON BOSS."""
 
-# Backgrounds
-BG_ROOT = "#05080f"        # Deep obsidian black
-BG_PANEL = "#0b1220"       # Dark navy surface
-BG_CARD = "#101a2e"        # Elevated card surface
-BG_INPUT = "#080d18"       # Input field background
+# Deep Space Hologram Backgrounds
+BG_ROOT = "#02060d"        # Void obsidian blue-black
+BG_PANEL = "#050d1a"       # Translucent-feel dark glass navy
+BG_CARD = "#08162b"        # Elevated holo panel
+BG_INPUT = "#040b17"       # Console input well
 
-# Glowing Accents
-ACCENT_RED = "#ff2a4b"     # ULTRON signature crimson
-ACCENT_RED_DIM = "#6e1423"
-ACCENT_BLUE = "#00d4ff"    # Reactor cyan/blue
-ACCENT_BLUE_DIM = "#0d4a5e"
-ACCENT_GREEN = "#20e39b"   # Safe / active indicator
-ACCENT_WARN = "#ffb020"    # Approval required / caution
+# Hologram Glow Accents
+ACCENT_RED = "#ff2850"     # ULTRON crimson core
+ACCENT_RED_DIM = "#5c1022"
+ACCENT_BLUE = "#00f0ff"    # Holographic cyan
+ACCENT_BLUE_MID = "#1a7cff"  # Electric HUD blue
+ACCENT_BLUE_DIM = "#083a4d"
+ACCENT_GREEN = "#1dff9b"   # Active holo readout
+ACCENT_WARN = "#ffb020"    # Approval / caution
 
 # Text
-TEXT_PRIMARY = "#eaf2ff"
-TEXT_SECONDARY = "#8fa3bf"
-TEXT_MUTED = "#596b85"
+TEXT_PRIMARY = "#e8f8ff"
+TEXT_SECONDARY = "#7ec8e3"
+TEXT_MUTED = "#446e87"
 
-# Borders
-BORDER = "#1c2d4a"
+# Hologram Grid & Borders
+BORDER = "#12425e"
+BORDER_GLOW = "#00c8ff"
+SCANLINE = "#061526"
 
 # Fonts (cross-platform fallbacks handled by Tk)
 FONT_TITLE = ("Segoe UI", 16, "bold")

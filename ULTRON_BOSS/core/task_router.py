@@ -4,7 +4,8 @@ from __future__ import annotations
 _PREFIX_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("research", ("search ", "look up ", "research ", "google ", "summarize ")),
     ("system", ("open ", "launch ", "start ")),
-    ("file", ("find file", "create file", "delete file", "rename ", "move ", "organize ")),
+    ("file", ("find file", "create file", "read file", "list file", "show file", "delete file", "rename ", "move ", "organize ")),
+    ("coding", ("create script", "create a script", "list projects", "show projects")),
     ("voice", ("listen ", "speak ", "hey ultron")),
 ]
 

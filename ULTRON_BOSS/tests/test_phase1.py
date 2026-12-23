@@ -25,7 +25,11 @@ class TestUltronPhase1(unittest.TestCase):
             ai_provider="offline",
         )
         self.db = UltronDatabase(self.settings.db_path)
-        self.master = UltronMasterAgent(settings=self.settings, db=self.db)
+        self.master = UltronMasterAgent(
+            settings=self.settings,
+            db=self.db,
+            workspace_dir=tmp_path / "workspace",
+        )
 
     def tearDown(self) -> None:
         self._tmpdir.cleanup()
@@ -76,7 +80,7 @@ class TestUltronPhase1(unittest.TestCase):
         r_sys = self.master.process_command("open Notepad")
         self.assertTrue(r_sys.success)
         self.assertEqual(r_sys.agent_name, "system")
-        self.assertIn("Safe Preview", r_sys.message)
+        self.assertIn("Allow-listed app", r_sys.message)
 
         r_code = self.master.process_command("Create a Python calculator")
         self.assertTrue(r_code.success)

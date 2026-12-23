@@ -95,7 +95,7 @@ Only install when you enable later phases:
 ## Development Progress Checklist
 
 - [x] **PHASE 1:** Project structure, futuristic desktop UI, Master Agent, basic chat, SQLite history foundation, and automated tests.
-- [ ] **PHASE 2:** Full implementation of Agent Manager and all six specialist agents.
+- [x] **PHASE 2:** Full implementation of Agent Manager, all six specialist agents (Coding sandbox + unittest runner, File Management with path/secret/delete guards, Research pluggable provider + local notes, Security secret redaction + audit log, Voice diagnostics + Hindi/English switch, System allow-list dry-run), and Holographic HUD desktop UI upgrade.
 - [ ] **PHASE 3:** Advanced task routing, interactive permission approval dialogs, and full task history view.
 - [ ] **PHASE 4:** Voice input (STT) and speech output (TTS) for Hindi & English.
 - [ ] **PHASE 5:** Optional Gemini free-tier API integration & Ollama local adapter.

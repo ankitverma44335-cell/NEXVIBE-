@@ -8,3 +8,4 @@ logs/*.log
 .venv/
 venv/
 .pytest_cache/
+workspace/

@@ -31,12 +31,21 @@ def _setup_logger(settings: Settings) -> logging.Logger:
 class UltronMasterAgent:
     """Central brain of ULTRON BOSS: understands, validates, routes, logs, and replies."""
 
-    def __init__(self, settings: Settings | None = None, db: UltronDatabase | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings | None = None,
+        db: UltronDatabase | None = None,
+        workspace_dir=None,
+    ) -> None:
         self.settings = settings or load_settings()
         self.logger = _setup_logger(self.settings)
         self.db = db or UltronDatabase(self.settings.db_path)
         self.permissions = PermissionManager()
-        self.agent_manager = AgentManager(self.permissions)
+        self.agent_manager = AgentManager(
+            permission_manager=self.permissions,
+            db=self.db,
+            workspace_dir=workspace_dir,
+        )
         self.router = TaskRouter()
         self.ai_provider: AIProvider = build_ai_provider(self.settings)
         self._cancel_event = threading.Event()

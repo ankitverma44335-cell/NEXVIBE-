@@ -1,4 +1,4 @@
-"""Lightweight futuristic desktop interface for ULTRON BOSS (Tkinter, ~30 MB RAM)."""
+"""Lightweight holographic HUD desktop interface for ULTRON BOSS (Tkinter, ~30 MB RAM)."""
 from __future__ import annotations
 
 import math
@@ -12,17 +12,19 @@ from desktop import theme
 
 
 class UltronDesktopApp:
-    """Main Tkinter desktop window for ULTRON BOSS."""
+    """Main Tkinter desktop window styled as a lightweight holographic HUD."""
 
     def __init__(self, master_agent: UltronMasterAgent | None = None) -> None:
         self.master_agent = master_agent or UltronMasterAgent()
         self.root = tk.Tk()
-        self.root.title("ULTRON BOSS — Personal Desktop AI Assistant")
-        self.root.geometry("1120x700")
-        self.root.minsize(880, 560)
+        self.root.title("ULTRON BOSS — Holographic AI HUD")
+        self.root.geometry("1160x720")
+        self.root.minsize(900, 580)
         self.root.configure(bg=theme.BG_ROOT)
 
+        self._angle = 0.0
         self._pulse_phase = 0.0
+        self._scan_y = 0
         self._listening_preview = False
         self._anim_job: str | None = None
 
@@ -33,21 +35,40 @@ class UltronDesktopApp:
         self._build_body()
         self._build_welcome()
         self._refresh_sidebar()
-        self._animate_core()
+        self._animate_hologram()
 
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
+    def _draw_corner_brackets(self, canvas: tk.Canvas, w: int, h: int, color: str, size: int = 12) -> None:
+        """Draw crisp holographic L-shaped targeting brackets in panel corners."""
+        # Top-left
+        canvas.create_line(2, size, 2, 2, size, 2, fill=color, width=2)
+        # Top-right
+        canvas.create_line(w - size, 2, w - 2, 2, w - 2, size, fill=color, width=2)
+        # Bottom-left
+        canvas.create_line(2, h - size, 2, h - 2, size, h - 2, fill=color, width=2)
+        # Bottom-right
+        canvas.create_line(w - size, h - 2, w - 2, h - 2, w - 2, h - size, fill=color, width=2)
+
     def _build_header(self) -> None:
-        header = tk.Frame(self.root, bg=theme.BG_PANEL, height=74, highlightbackground=theme.BORDER, highlightthickness=1)
+        header = tk.Frame(
+            self.root,
+            bg=theme.BG_PANEL,
+            height=96,
+            highlightbackground=theme.BORDER_GLOW,
+            highlightthickness=1,
+        )
         header.pack(fill=tk.X, padx=10, pady=(10, 6))
         header.pack_propagate(False)
 
-        # Left: Animated Logo & Name
+        # Left: Holographic Rotating Core Canvas
         left = tk.Frame(header, bg=theme.BG_PANEL)
-        left.pack(side=tk.LEFT, padx=14, pady=8)
+        left.pack(side=tk.LEFT, padx=14, pady=6)
 
-        self.logo_canvas = tk.Canvas(left, width=54, height=54, bg=theme.BG_PANEL, highlightthickness=0)
-        self.logo_canvas.pack(side=tk.LEFT, padx=(0, 12))
+        self.logo_canvas = tk.Canvas(
+            left, width=82, height=82, bg=theme.BG_PANEL, highlightthickness=0
+        )
+        self.logo_canvas.pack(side=tk.LEFT, padx=(0, 14))
 
         title_box = tk.Frame(left, bg=theme.BG_PANEL)
         title_box.pack(side=tk.LEFT)
@@ -62,41 +83,61 @@ class UltronDesktopApp:
 
         self.subtitle_label = tk.Label(
             title_box,
-            text="MASTER AI  •  PHASE 1  •  LOCAL-FIRST (₹0)",
+            text="HOLOGRAPHIC HUD  //  MULTI-AGENT CORE  //  PHASE 2",
             font=theme.FONT_SMALL,
             fg=theme.ACCENT_BLUE,
             bg=theme.BG_PANEL,
         )
         self.subtitle_label.pack(anchor="w")
 
-        # Right: Animated Listening Indicator & Quick Status
+        self.holo_telemetry = tk.Label(
+            title_box,
+            text="◈ GRID: SYNCED   ◈ SHIELD: ACTIVE   ◈ MODE: LOCAL (₹0)",
+            font=theme.FONT_MONO,
+            fg=theme.TEXT_SECONDARY,
+            bg=theme.BG_PANEL,
+        )
+        self.holo_telemetry.pack(anchor="w", pady=(4, 0))
+
+        # Right: Animated Waveform + Status
         right = tk.Frame(header, bg=theme.BG_PANEL)
-        right.pack(side=tk.RIGHT, padx=16)
+        right.pack(side=tk.RIGHT, padx=16, pady=8)
 
         self.indicator_label = tk.Label(
             right,
-            text="● CORE ONLINE  |  MIC OFF",
+            text="● HOLO CORE ONLINE  |  MIC OFF",
             font=theme.FONT_SUBTITLE,
             fg=theme.ACCENT_GREEN,
             bg=theme.BG_PANEL,
         )
         self.indicator_label.pack(anchor="e")
 
+        self.wave_canvas = tk.Canvas(
+            right, width=180, height=28, bg=theme.BG_INPUT,
+            highlightbackground=theme.BORDER, highlightthickness=1,
+        )
+        self.wave_canvas.pack(anchor="e", pady=(4, 2))
+
         self.provider_badge = tk.Label(
             right,
-            text=f"AI: {self.master_agent.ai_provider.name.upper()} MODE",
+            text=f"AI BRAIN: {self.master_agent.ai_provider.name.upper()} MODE",
             font=theme.FONT_SMALL,
             fg=theme.TEXT_SECONDARY,
             bg=theme.BG_PANEL,
         )
-        self.provider_badge.pack(anchor="e", pady=(2, 0))
+        self.provider_badge.pack(anchor="e")
 
     def _build_body(self) -> None:
         container = tk.Frame(self.root, bg=theme.BG_ROOT)
         container.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
 
-        # Left column: Chat + Input
-        chat_col = tk.Frame(container, bg=theme.BG_PANEL, highlightbackground=theme.BORDER, highlightthickness=1)
+        # Left column: Holographic Command Console
+        chat_col = tk.Frame(
+            container,
+            bg=theme.BG_PANEL,
+            highlightbackground=theme.BORDER_GLOW,
+            highlightthickness=1,
+        )
         chat_col.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 8))
 
         chat_header = tk.Frame(chat_col, bg=theme.BG_CARD, height=34)
@@ -104,7 +145,7 @@ class UltronDesktopApp:
         chat_header.pack_propagate(False)
         tk.Label(
             chat_header,
-            text="COMMAND CONSOLE  //  MULTI-AGENT CHAT",
+            text="◈ HOLOGRAPHIC COMMAND CONSOLE  //  MULTI-AGENT LINK",
             font=theme.FONT_SUBTITLE,
             fg=theme.ACCENT_BLUE,
             bg=theme.BG_CARD,
@@ -112,7 +153,7 @@ class UltronDesktopApp:
 
         tk.Button(
             chat_header,
-            text="STOP TASK",
+            text="■ STOP TASK",
             font=theme.FONT_SMALL,
             bg=theme.ACCENT_RED_DIM,
             fg=theme.TEXT_PRIMARY,
@@ -124,6 +165,10 @@ class UltronDesktopApp:
             cursor="hand2",
             command=self._on_stop_task,
         ).pack(side=tk.RIGHT, padx=10, pady=4)
+
+        # Thin glowing scan bar under console header
+        self.scan_canvas = tk.Canvas(chat_col, height=3, bg=theme.BG_ROOT, highlightthickness=0)
+        self.scan_canvas.pack(fill=tk.X)
 
         self.chat_area = scrolledtext.ScrolledText(
             chat_col,
@@ -139,7 +184,6 @@ class UltronDesktopApp:
         )
         self.chat_area.pack(fill=tk.BOTH, expand=True, padx=6, pady=6)
 
-        # Configure message tags
         self.chat_area.tag_configure("meta", foreground=theme.TEXT_MUTED, font=theme.FONT_SMALL)
         self.chat_area.tag_configure("user", foreground=theme.ACCENT_BLUE, font=theme.FONT_BODY_BOLD)
         self.chat_area.tag_configure("ultron", foreground=theme.ACCENT_RED, font=theme.FONT_BODY_BOLD)
@@ -153,13 +197,15 @@ class UltronDesktopApp:
 
         self.mic_btn = tk.Button(
             input_bar,
-            text="🎙 MIC",
+            text="◉ MIC",
             font=theme.FONT_SUBTITLE,
             bg=theme.BG_INPUT,
             fg=theme.ACCENT_BLUE,
             activebackground=theme.ACCENT_BLUE_DIM,
             activeforeground=theme.TEXT_PRIMARY,
             relief=tk.FLAT,
+            highlightbackground=theme.BORDER_GLOW,
+            highlightthickness=1,
             padx=12,
             pady=6,
             cursor="hand2",
@@ -174,7 +220,7 @@ class UltronDesktopApp:
             insertbackground=theme.ACCENT_BLUE,
             font=theme.FONT_BODY,
             relief=tk.FLAT,
-            highlightbackground=theme.BORDER,
+            highlightbackground=theme.BORDER_GLOW,
             highlightcolor=theme.ACCENT_BLUE,
             highlightthickness=1,
         )
@@ -184,7 +230,7 @@ class UltronDesktopApp:
 
         tk.Button(
             input_bar,
-            text="SEND  ➤",
+            text="TRANSMIT ➤",
             font=theme.FONT_SUBTITLE,
             bg=theme.ACCENT_RED,
             fg=theme.TEXT_PRIMARY,
@@ -197,8 +243,8 @@ class UltronDesktopApp:
             command=self._on_send,
         ).pack(side=tk.RIGHT)
 
-        # Right column: Agent Activity, System Status, Task History
-        sidebar = tk.Frame(container, bg=theme.BG_ROOT, width=320)
+        # Right column: Holographic Telemetry Sidebar
+        sidebar = tk.Frame(container, bg=theme.BG_ROOT, width=330)
         sidebar.pack(side=tk.RIGHT, fill=tk.Y)
         sidebar.pack_propagate(False)
 
@@ -207,12 +253,14 @@ class UltronDesktopApp:
         self._build_history_panel(sidebar)
 
     def _build_agents_panel(self, parent: tk.Frame) -> None:
-        panel = tk.Frame(parent, bg=theme.BG_PANEL, highlightbackground=theme.BORDER, highlightthickness=1)
+        panel = tk.Frame(
+            parent, bg=theme.BG_PANEL, highlightbackground=theme.BORDER, highlightthickness=1
+        )
         panel.pack(fill=tk.X, pady=(0, 8))
 
         tk.Label(
             panel,
-            text="SPECIALIST AGENTS (6)",
+            text="◈ SPECIALIST AGENTS (6)",
             font=theme.FONT_SUBTITLE,
             fg=theme.ACCENT_RED,
             bg=theme.BG_CARD,
@@ -259,12 +307,14 @@ class UltronDesktopApp:
             self._agent_task_labels[info["name"]] = task_lbl
 
     def _build_system_panel(self, parent: tk.Frame) -> None:
-        panel = tk.Frame(parent, bg=theme.BG_PANEL, highlightbackground=theme.BORDER, highlightthickness=1)
+        panel = tk.Frame(
+            parent, bg=theme.BG_PANEL, highlightbackground=theme.BORDER, highlightthickness=1
+        )
         panel.pack(fill=tk.X, pady=(0, 8))
 
         tk.Label(
             panel,
-            text="SYSTEM STATUS",
+            text="◈ SYSTEM TELEMETRY",
             font=theme.FONT_SUBTITLE,
             fg=theme.ACCENT_BLUE,
             bg=theme.BG_CARD,
@@ -287,12 +337,14 @@ class UltronDesktopApp:
         self.system_text.pack(fill=tk.X)
 
     def _build_history_panel(self, parent: tk.Frame) -> None:
-        panel = tk.Frame(parent, bg=theme.BG_PANEL, highlightbackground=theme.BORDER, highlightthickness=1)
+        panel = tk.Frame(
+            parent, bg=theme.BG_PANEL, highlightbackground=theme.BORDER, highlightthickness=1
+        )
         panel.pack(fill=tk.BOTH, expand=True)
 
         tk.Label(
             panel,
-            text="RECENT TASK HISTORY (SQLite)",
+            text="◈ TASK HISTORY (SQLite)",
             font=theme.FONT_SUBTITLE,
             fg=theme.ACCENT_BLUE,
             bg=theme.BG_CARD,
@@ -317,8 +369,8 @@ class UltronDesktopApp:
     def _build_welcome(self) -> None:
         self._append_chat(
             "ULTRON BOSS",
-            "System online. Running in lightweight Offline Local Mode (₹0 cost, no API key required).\n"
-            "All 6 specialist agents are registered. Type 'help' to see Phase 1 commands.",
+            "Holographic HUD initialized. Running lightweight local mode (₹0, no API key needed).\n"
+            "Try: 'Create a Python calculator', 'create file notes.txt with Hello', 'security audit log', or 'help'.",
             tag="ultron",
         )
 
@@ -332,7 +384,6 @@ class UltronDesktopApp:
         self.chat_area.configure(state=tk.DISABLED)
 
     def _refresh_sidebar(self) -> None:
-        # Update agents
         for info in self.master_agent.list_agents():
             name = info["name"]
             if name in self._agent_status_labels:
@@ -340,7 +391,6 @@ class UltronDesktopApp:
             if name in self._agent_task_labels:
                 self._agent_task_labels[name].configure(text=f"{info['phase_ready']} • {info['last_task']}")
 
-        # Update system snapshot
         snap = self.master_agent.get_system_snapshot()
         sys_lines = [
             f"OS       : {snap['os']}",
@@ -351,7 +401,6 @@ class UltronDesktopApp:
         ]
         self.system_text.configure(text="\n".join(sys_lines))
 
-        # Update SQLite history
         self.history_list.delete(0, tk.END)
         rows = self.master_agent.get_history(limit=15)
         if not rows:
@@ -395,47 +444,89 @@ class UltronDesktopApp:
         self._listening_preview = not self._listening_preview
         if self._listening_preview:
             self.mic_btn.configure(bg=theme.ACCENT_RED, fg=theme.TEXT_PRIMARY)
-            self.indicator_label.configure(text="● MIC PREVIEW  |  NO AUDIO RECORDED", fg=theme.ACCENT_RED)
+            self.indicator_label.configure(
+                text="● MIC PREVIEW  |  NO AUDIO RECORDED", fg=theme.ACCENT_RED
+            )
             self._append_chat(
                 "VOICE AGENT",
-                "Microphone indicator preview enabled. Real speech-to-text (Hindi & English) "
-                "and offline TTS will be activated in Phase 4. No audio is being captured.",
+                "Holographic listening animation enabled (preview only). "
+                "Real Hindi/English STT & TTS activates in Phase 4. No audio is captured.",
                 tag="agent",
             )
         else:
             self.mic_btn.configure(bg=theme.BG_INPUT, fg=theme.ACCENT_BLUE)
-            self.indicator_label.configure(text="● CORE ONLINE  |  MIC OFF", fg=theme.ACCENT_GREEN)
+            self.indicator_label.configure(
+                text="● HOLO CORE ONLINE  |  MIC OFF", fg=theme.ACCENT_GREEN
+            )
 
     def _on_stop_task(self) -> None:
         self.master_agent.stop_current_task()
-        self._append_chat("ULTRON BOSS", "Stop signal sent. No long-running background task is active.", tag="warn")
+        self._append_chat("ULTRON BOSS", "Stop signal sent. No background task is active.", tag="warn")
 
-    def _animate_core(self) -> None:
-        """Draw glowing ULTRON core ring using lightweight Canvas math."""
-        self.logo_canvas.delete("all")
-        self._pulse_phase += 0.14
-        pulse = (math.sin(self._pulse_phase) + 1.0) / 2.0  # 0..1
+    def _animate_hologram(self) -> None:
+        """Render lightweight rotating holographic core, HUD ticks, scan bar & waveform."""
+        self._angle = (self._angle + 3.2) % 360
+        self._pulse_phase += 0.16
+        pulse = (math.sin(self._pulse_phase) + 1.0) / 2.0
 
-        cx, cy = 27, 27
-        outer_r = 20 + pulse * 4
-        inner_r = 9 + pulse * 2
+        # 1. Holographic Core Reactor Canvas
+        c = self.logo_canvas
+        c.delete("all")
+        self._draw_corner_brackets(c, 82, 82, theme.ACCENT_BLUE_MID, size=10)
+        cx, cy = 41, 41
 
-        ring_color = theme.ACCENT_RED if self._listening_preview else theme.ACCENT_BLUE
-        core_color = theme.ACCENT_BLUE if self._listening_preview else theme.ACCENT_RED
+        primary = theme.ACCENT_RED if self._listening_preview else theme.ACCENT_BLUE
+        secondary = theme.ACCENT_BLUE if self._listening_preview else theme.ACCENT_RED
 
-        self.logo_canvas.create_oval(
-            cx - outer_r, cy - outer_r, cx + outer_r, cy + outer_r,
-            outline=ring_color, width=2,
+        # Outer rotating HUD arcs
+        c.create_arc(
+            cx - 34, cy - 34, cx + 34, cy + 34,
+            start=self._angle, extent=75, style=tk.ARC, outline=primary, width=2,
         )
-        self.logo_canvas.create_oval(
-            cx - 15, cy - 15, cx + 15, cy + 15,
-            outline=theme.BORDER, width=1,
+        c.create_arc(
+            cx - 34, cy - 34, cx + 34, cy + 34,
+            start=self._angle + 180, extent=75, style=tk.ARC, outline=primary, width=2,
         )
-        self.logo_canvas.create_oval(
-            cx - inner_r, cy - inner_r, cx + inner_r, cy + inner_r,
-            fill=core_color, outline="",
+        # Counter-rotating inner telemetry ring
+        c.create_arc(
+            cx - 26, cy - 26, cx + 26, cy + 26,
+            start=-self._angle * 1.4, extent=110, style=tk.ARC, outline=theme.ACCENT_BLUE_MID, width=2,
         )
-        self._anim_job = self.root.after(90, self._animate_core)
+        c.create_arc(
+            cx - 26, cy - 26, cx + 26, cy + 26,
+            start=-self._angle * 1.4 + 180, extent=110, style=tk.ARC, outline=secondary, width=2,
+        )
+
+        # Glowing core + crosshairs
+        r = 10 + pulse * 3
+        c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=secondary, outline=primary, width=1)
+        c.create_line(cx - 18, cy, cx - 12, cy, fill=primary, width=1)
+        c.create_line(cx + 12, cy, cx + 18, cy, fill=primary, width=1)
+        c.create_line(cx, cy - 18, cx, cy - 12, fill=primary, width=1)
+        c.create_line(cx, cy + 12, cx, cy + 18, fill=primary, width=1)
+
+        # 2. Mini Hologram Waveform Bars
+        w = self.wave_canvas
+        w.delete("all")
+        bars = 18
+        for i in range(bars):
+            amp = 0.25 + 0.75 * abs(math.sin(self._pulse_phase * 1.3 + i * 0.55))
+            if not self._listening_preview:
+                amp *= 0.45
+            bh = max(3, int(amp * 22))
+            x = 8 + i * 9
+            y1 = 14 - bh // 2
+            y2 = 14 + bh // 2
+            w.create_line(x, y1, x, y2, fill=primary, width=3)
+
+        # 3. Sweeping Scan Bar under console header
+        s = self.scan_canvas
+        s.delete("all")
+        sw = max(200, s.winfo_width())
+        pos = int((math.sin(self._pulse_phase * 0.45) + 1.0) / 2.0 * (sw - 90))
+        s.create_rectangle(pos, 0, pos + 90, 3, fill=primary, outline="")
+
+        self._anim_job = self.root.after(80, self._animate_hologram)
 
     def on_close(self) -> None:
         if self._anim_job is not None:
