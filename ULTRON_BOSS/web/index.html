@@ -4,9 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="theme-color" content="#ff2850" />
-<link rel="manifest" href="/manifest.json" />
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-<link rel="apple-touch-icon" href="/icon-192.png" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="ULTRON" />
 <title>ULTRON BOSS — Hologram HUD</title>
 <style>
   :root {
@@ -363,21 +366,49 @@ function addMsg(sender, text, cls) {
   log.scrollTop = log.scrollHeight;
 }
 
+const defaultAgents = [
+  { name: "coding", last_task: "Ready (offline)" },
+  { name: "voice", last_task: "Ready (offline)" },
+  { name: "system", last_task: "Ready (offline)" },
+  { name: "research", last_task: "Ready (offline)" },
+  { name: "file", last_task: "Ready (offline)" },
+  { name: "security", last_task: "Shield active" },
+];
+let localServerOnline = false;
+
+function renderAgents(list) {
+  const dock = document.getElementById("agentsDock");
+  dock.innerHTML = "";
+  for (const a of list) {
+    const card = document.createElement("div");
+    card.className = "agent-card";
+    card.innerHTML = `<div class="agent-top"><span>${a.name.toUpperCase()}</span><span class="agent-dot">●</span></div><div class="agent-sub">${a.last_task}</div>`;
+    dock.appendChild(card);
+  }
+}
+
+function offlineReply(text) {
+  const t = text.toLowerCase();
+  if (t === "status") return "ULTRON BOSS Mobile Standalone Mode (HTTPS PWA). 3D Hologram + 6 agents ready. Connect to laptop server for live PC control.";
+  if (t === "history") return "Local laptop SQLite history is available when connected to `python main.py --web`.";
+  if (t.includes("help")) return "Mobile commands: status, history, agents, clear — or drag/pinch the 3D hologram sphere!";
+  if (t.includes("agents")) return "6 Agents registered: CODING, VOICE, SYSTEM, RESEARCH, FILE, SECURITY.";
+  if (t.includes("hi") || t.includes("hello") || t.includes("namaste")) return "Namaste Boss! ULTRON BOSS Phone HUD ready hai (3D Hologram active).";
+  return "Standalone Phone Mode me received. Live PC agents & SQLite history ke liye laptop server (`python main.py --web --host 0.0.0.0`) se connect karein.";
+}
+
 async function refreshState() {
   try {
-    const res = await fetch("/api/state");
+    const res = await fetch("./api/state");
+    if (!res.ok) throw new Error("no backend");
     const data = await res.json();
+    localServerOnline = true;
     document.getElementById("statusPill").textContent = `● ${data.snapshot.ai_provider.split(" ")[0].toUpperCase()} | ${data.snapshot.ram}`;
-    const dock = document.getElementById("agentsDock");
-    dock.innerHTML = "";
-    for (const a of data.agents) {
-      const card = document.createElement("div");
-      card.className = "agent-card";
-      card.innerHTML = `<div class="agent-top"><span>${a.name.toUpperCase()}</span><span class="agent-dot">●</span></div><div class="agent-sub">${a.last_task}</div>`;
-      dock.appendChild(card);
-    }
+    renderAgents(data.agents);
   } catch (e) {
-    document.getElementById("statusPill").textContent = "● OFFLINE";
+    localServerOnline = false;
+    document.getElementById("statusPill").textContent = "● PHONE HUD READY";
+    renderAgents(defaultAgents);
   }
 }
 
@@ -386,12 +417,17 @@ async function sendCmd(text) {
   if (!clean) return;
   if (clean.toLowerCase() === "clear") { document.getElementById("chatLog").innerHTML = ""; return; }
   addMsg("BOSS (YOU)", clean, "sender-boss");
+  if (!localServerOnline) {
+    addMsg("ULTRON BOSS", offlineReply(clean), "sender-ultron");
+    return;
+  }
   try {
-    const res = await fetch("/api/command", {
+    const res = await fetch("./api/command", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: clean }),
     });
+    if (!res.ok) throw new Error("no backend");
     const r = await res.json();
     const cls = (r.risk_level === "high" || r.risk_level === "blocked") ? "sender-warn" : (r.agent_name === "master" ? "sender-ultron" : "sender-agent");
     addMsg(`ULTRON → ${r.agent_name.toUpperCase()}`, r.message, cls);
@@ -402,7 +438,8 @@ async function sendCmd(text) {
     }
     refreshState();
   } catch (err) {
-    addMsg("ULTRON", "Connection error to local server.", "sender-warn");
+    localServerOnline = false;
+    addMsg("ULTRON BOSS", offlineReply(clean), "sender-ultron");
   }
 }
 
@@ -422,10 +459,25 @@ function submitInput() {
 }
 document.getElementById("cmdInput").addEventListener("keydown", e => { if (e.key === "Enter") submitInput(); });
 
+let deferredPrompt = null;
+const installBtn = document.getElementById("installBtn");
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = "inline-block";
+});
+installBtn.addEventListener("click", async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBtn.style.display = "none";
+});
+
 addMsg("ULTRON BOSS", "Phone + Laptop 3D Hologram HUD online. Touch-drag / mouse-drag to rotate, pinch / scroll to zoom.", "sender-ultron");
 refreshState();
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 </script>
 </body>
