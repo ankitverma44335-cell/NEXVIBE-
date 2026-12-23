@@ -1,0 +1,10 @@
+{
+  "name": "ULTRON BOSS",
+  "short_name": "ULTRON",
+  "description": "Personal 3D Hologram AI Assistant (Phone + Laptop)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#ff2850",
+  "orientation": "portrait-primary"
+}

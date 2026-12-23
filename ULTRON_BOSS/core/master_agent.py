@@ -12,6 +12,8 @@ from core.approval_manager import ApprovalManager
 from core.llm_provider import AIProvider, build_ai_provider
 from core.models import AgentResult, RiskLevel, TaskRequest
 from core.permission_manager import PermissionManager
+from core.startup_manager import StartupManager
+from core.system_monitor import get_memory_summary
 from core.task_router import TaskRouter
 from database.db import UltronDatabase
 
@@ -43,6 +45,7 @@ class UltronMasterAgent:
         self.db = db or UltronDatabase(self.settings.db_path)
         self.permissions = PermissionManager()
         self.approvals = ApprovalManager()
+        self.startup_manager = StartupManager()
         self.agent_manager = AgentManager(
             permission_manager=self.permissions,
             db=self.db,
@@ -64,6 +67,7 @@ class UltronMasterAgent:
 
     def get_system_snapshot(self) -> dict[str, str]:
         """Return lightweight system & brain telemetry with zero heavy dependencies."""
+        mem = get_memory_summary()
         ai_status = (
             "Offline Rule Engine (Connected)"
             if self.ai_provider.name == "offline"
@@ -77,11 +81,13 @@ class UltronMasterAgent:
             "app": f"{self.settings.app_name} v{self.settings.version}",
             "os": f"{platform.system()} {platform.release()}",
             "python": platform.python_version(),
+            "ram": f"{mem['available_mb']} / {mem['total_mb']} MB free ({mem['percent_used']}% used)",
             "ai_provider": ai_status,
             "agents_count": str(len(self.agent_manager.agent_names())),
             "language": self.settings.language,
             "budget_mode": "₹0 / Local-First",
-            "wake_word": f"'{self.settings.wake_word}' (Phase 7 — Off)",
+            "wake_word": f"'{self.settings.wake_word}' (Off by default)",
+            "windows_startup": self.startup_manager.status_message(),
         }
 
     def list_agents(self) -> list[dict[str, str]]:
@@ -218,6 +224,13 @@ class UltronMasterAgent:
                 risk_level=risk,
                 data={"approval_id": approval_id, "target_agent": decision.agent_name},
             )
+
+        if lowered == "startup status":
+            msg = (
+                f"[Windows Startup] Status: {self.startup_manager.status_message()}\n"
+                "Auto-start is strictly opt-in and never enabled without explicit confirmation."
+            )
+            return AgentResult(agent_name="master", success=True, message=msg)
 
         # 2. Built-in Master commands.
         if lowered == "status":

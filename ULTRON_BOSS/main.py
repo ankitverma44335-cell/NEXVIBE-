@@ -1,8 +1,10 @@
-"""Entry point for ULTRON BOSS Personal Desktop AI Assistant.
+"""Entry point for ULTRON BOSS Personal Desktop & Mobile AI Assistant.
 
 Usage:
-    python main.py          # Launch futuristic desktop GUI (default)
-    python main.py --cli    # Run lightweight terminal mode (no display required)
+    python main.py                           # Launch 3D Hologram Desktop GUI (default)
+    python main.py --web                     # Launch Phone + Laptop Web HUD (127.0.0.1:8765)
+    python main.py --web --host 0.0.0.0      # Expose Web HUD to your phone on same Wi-Fi
+    python main.py --cli                     # Run lightweight terminal mode
 """
 from __future__ import annotations
 
@@ -32,11 +34,20 @@ def run_cli(master: UltronMasterAgent) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="ULTRON BOSS Desktop AI Assistant")
+    parser = argparse.ArgumentParser(description="ULTRON BOSS Desktop & Mobile AI Assistant")
     parser.add_argument("--cli", action="store_true", help="Run in terminal mode without GUI")
+    parser.add_argument("--web", action="store_true", help="Run Phone + Laptop 3D Web HUD (PWA)")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind host for --web (use 0.0.0.0 for phone on Wi-Fi)")
+    parser.add_argument("--port", type=int, default=8765, help="Port for --web server")
     args = parser.parse_args(argv)
 
     master = UltronMasterAgent()
+
+    if args.web:
+        from web.server import run_web_server
+
+        run_web_server(master, host=args.host, port=args.port)
+        return 0
 
     if args.cli:
         return run_cli(master)
@@ -49,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except Exception as exc:
         print(f"[ULTRON BOSS] Could not launch desktop GUI ({exc}).")
-        print("Tip: Run 'python main.py --cli' if no display server is available.")
+        print("Tip: Run 'python main.py --web' (Phone+Laptop HUD) or 'python main.py --cli'.")
         return 1
 
 

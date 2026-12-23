@@ -64,11 +64,16 @@ The UI is decoupled from `core/`, so a PySide6 or web frontend can be added late
    python main.py
    ```
    *(No extra `pip install` is required for Phase 1!)*
-3. Optional — run in headless CLI mode (no GUI required):
+3. **Phone + Laptop Web HUD (3D Hologram PWA — works on Android/iPhone & Windows!):**
+   ```powershell
+   python main.py --web --host 0.0.0.0
+   ```
+   Open `http://127.0.0.1:8765` on your laptop, or `http://<YOUR-LAPTOP-WIFI-IP>:8765` on your phone (then tap **"Add to Home Screen"** in Chrome/Safari to install like an app!).
+4. Optional — run in headless CLI mode (no GUI required):
    ```powershell
    python main.py --cli
    ```
-4. Run automated tests:
+5. Run automated tests:
    ```powershell
    python -m unittest discover -s tests -v
    ```
@@ -95,10 +100,10 @@ Only install when you enable later phases:
 ## Development Progress Checklist
 
 - [x] **PHASE 1:** Project structure, futuristic desktop UI, Master Agent, basic chat, SQLite history foundation, and automated tests.
-- [x] **PHASE 2:** Full implementation of Agent Manager, all six specialist agents (Coding sandbox + unittest runner, File Management with path/secret/delete guards, Research pluggable provider + local notes, Security secret redaction + audit log, Voice diagnostics + Hindi/English switch, System allow-list dry-run), and Holographic HUD desktop UI upgrade.
+- [x] **PHASE 2:** Full implementation of Agent Manager, all six specialist agents, and 3D Crimson Hologram Sphere HUD with Boss→ULTRON→Agents hierarchy.
 - [x] **PHASE 3:** Advanced task routing (confidence scoring + Hinglish support), interactive Boss approval queue & hologram modal popup (`approve`/`deny`), and searchable SQLite task history viewer dialog.
-- [ ] **PHASE 4:** Voice input (STT) and speech output (TTS) for Hindi & English.
-- [ ] **PHASE 5:** Optional Gemini free-tier API integration & Ollama local adapter.
-- [ ] **PHASE 6:** Safe Windows 11 system controls (Notepad, Calculator, browser, volume, RAM check).
-- [ ] **PHASE 7:** Wake word detection ("Hey ULTRON") and opt-in Windows startup toggle.
-- [ ] **PHASE 8:** Full end-to-end testing, RAM profiling on 4 GB target, and final bug fixes.
+- [x] **PHASE 4:** Voice input (STT) and offline speech output (TTS) engine (`voice/speech_engine.py`) for Hindi (`hi-IN`) & English (`en-IN`).
+- [x] **PHASE 5:** Live optional Gemini Free Tier API integration (with HTTP 429 quota handling) & Ollama local adapter using stdlib `urllib.request`.
+- [x] **PHASE 6:** Safe Windows 11 system controls (allow-listed `Popen` with `shell=False`) & zero-dependency RAM monitor (`core/system_monitor.py`).
+- [x] **PHASE 7:** Wake word detector (`"Hey ULTRON"`, opt-in/privacy-first) and opt-in Windows 11 startup manager (`core/startup_manager.py`).
+- [x] **PHASE 8:** Complete automated test coverage across all phases, verification, and final GitHub push.

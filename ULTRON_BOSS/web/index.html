@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#ff2850" />
+<link rel="manifest" href="/manifest.json" />
+<title>ULTRON BOSS — Hologram HUD</title>
+<style>
+  :root {
+    --bg: #000000;
+    --panel: #070308;
+    --card: #12060c;
+    --red: #ff2850;
+    --red-dim: #380711;
+    --core: #ffe6eb;
+    --cyan: #00e5ff;
+    --green: #1dff9b;
+    --warn: #ffb020;
+    --text: #f7e9ec;
+    --muted: #a67480;
+    --border: #3b101b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  .boss-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--cyan);
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .boss-title { color: var(--cyan); font-weight: 700; }
+  .status-pill { color: var(--green); font-family: monospace; font-size: 10px; }
+  .holo-stage {
+    position: relative;
+    width: 100%;
+    height: min(44dvh, 360px);
+    min-height: 220px;
+    background: radial-gradient(circle at center, #1c0309 0%, #000000 68%);
+    border-bottom: 1px solid var(--border);
+    touch-action: none;
+  }
+  #holoCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  .holo-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  button {
+    background: #0d050a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:active { transform: scale(0.96); }
+  .btn-red { background: var(--red-dim); border-color: var(--red); color: var(--core); }
+  .btn-cyan { border-color: var(--cyan); color: var(--cyan); }
+  .hierarchy-label {
+    text-align: center;
+    font-size: 10px;
+    color: var(--red);
+    letter-spacing: 1px;
+    padding: 4px 0;
+  }
+  .agents-dock {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 0 8px 8px;
+  }
+  @media (min-width: 720px) {
+    .agents-dock { grid-template-columns: repeat(6, 1fr); }
+  }
+  .agent-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  .agent-top { display: flex; justify-content: space-between; font-weight: 700; }
+  .agent-dot { color: var(--green); }
+  .agent-sub { color: var(--muted); font-size: 9px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .console {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin: 0 8px 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    min-height: 200px;
+  }
+  .chat-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    max-height: 30dvh;
+  }
+  .msg { margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; }
+  .sender-boss { color: var(--cyan); font-weight: 700; }
+  .sender-ultron { color: var(--red); font-weight: 700; }
+  .sender-agent { color: var(--green); font-weight: 700; }
+  .sender-warn { color: var(--warn); font-weight: 700; }
+  .ts { color: var(--muted); font-size: 10px; margin-right: 4px; }
+  .input-row {
+    display: flex;
+    gap: 6px;
+    padding: 8px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+  input[type="text"] {
+    flex: 1;
+    background: #040104;
+    color: var(--text);
+    border: 1px solid var(--red);
+    border-radius: 6px;
+    padding: 9px 10px;
+    font-size: 14px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--cyan); }
+  .approval-bar {
+    display: none;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 10px;
+    background: #24070e;
+    border-top: 1px solid var(--warn);
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+  <div class="boss-bar">
+    <span class="boss-title">★ SUPREME BOSS: YOU // PHONE + LAPTOP HUD</span>
+    <span class="status-pill" id="statusPill">● LOADING...</span>
+  </div>
+
+  <div class="holo-stage" id="holoStage">
+    <canvas id="holoCanvas"></canvas>
+  </div>
+
+  <div class="holo-controls">
+    <button class="btn-red" id="autoBtn">◈ AUTO: ON</button>
+    <button onclick="zoomBy(-0.15)">−</button>
+    <button onclick="zoomBy(0.15)">+</button>
+    <button onclick="resetView()">↺ RESET</button>
+    <button class="btn-cyan" onclick="sendCmd('status')">STATUS</button>
+    <button class="btn-cyan" onclick="sendCmd('history')">HISTORY</button>
+  </div>
+
+  <div class="hierarchy-label">▼ ULTRON BOSS → SPECIALIST AGENTS ▼</div>
+  <div class="agents-dock" id="agentsDock"></div>
+
+  <div class="console">
+    <div class="chat-log" id="chatLog"></div>
+    <div class="approval-bar" id="approvalBar">
+      <span id="approvalText" style="flex:1;color:#ffb020;"></span>
+      <button class="btn-cyan" onclick="decideApproval(true)">✓ APPROVE</button>
+      <button class="btn-red" onclick="decideApproval(false)">✕ DENY</button>
+    </div>
+    <div class="input-row">
+      <input type="text" id="cmdInput" placeholder="Command ULTRON (e.g. open Notepad, status)..." />
+      <button class="btn-red" onclick="submitInput()">SEND ➤</button>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById("holoCanvas");
+const ctx = canvas.getContext("2d");
+let autoRotate = true, yaw = 0, pitch = 0.16, zoom = 1.0, pulse = 0;
+let dragging = false, lastX = 0, lastY = 0, lastPinch = null;
+let pendingApprovalId = null;
+
+// Precompute 3D Fibonacci sphere
+const nodes = [];
+const N = 36;
+const gAngle = Math.PI * (3 - Math.sqrt(5));
+for (let i = 0; i < N; i++) {
+  const y = 1 - (i / (N - 1)) * 2;
+  const r = Math.sqrt(Math.max(0, 1 - y * y));
+  const t = gAngle * i;
+  nodes.push({ x: Math.cos(t) * r, y, z: Math.sin(t) * r });
+}
+const edges = [];
+for (let i = 0; i < N; i++) {
+  for (let j = i + 1; j < N; j++) {
+    const a = nodes[i], b = nodes[j];
+    if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= 0.72) edges.push([i, j]);
+  }
+}
+const ringSpecs = [
+  { r: 1.32, tx: 0.35, tz: 0.25, ym: 0.7, col: "#e6193c" },
+  { r: 1.50, tx: -0.55, tz: -0.30, ym: -0.55, col: "#ff3b5c" },
+  { r: 1.66, tx: 1.05, tz: 0.18, ym: 0.42, col: "#7a0d22" },
+  { r: 1.12, tx: -1.10, tz: 0.55, ym: -0.85, col: "#ffe6eb" },
+];
+const labels = ["CODING","VOICE","SYSTEM","RESEARCH","FILES","SECURITY","SYNC","SHIELD"];
+
+function rot3(p, y, x, z = 0) {
+  let cy = Math.cos(y), sy = Math.sin(y);
+  let x1 = p.x * cy + p.z * sy, y1 = p.y, z1 = -p.x * sy + p.z * cy;
+  let cx = Math.cos(x), sx = Math.sin(x);
+  let y2 = y1 * cx - z1 * sx, z2 = y1 * sx + z1 * cx;
+  if (z) {
+    let cz = Math.cos(z), sz = Math.sin(z);
+    return { x: x1 * cz - y2 * sz, y: x1 * sz + y2 * cz, z: z2 };
+  }
+  return { x: x1, y: y2, z: z2 };
+}
+function proj(p, cx, cy, scale) {
+  const fov = 3.4;
+  const d = fov / Math.max(0.5, fov + p.z);
+  return { x: cx + p.x * scale * d, y: cy + p.y * scale * d, d };
+}
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(300, rect.width * dpr);
+  canvas.height = Math.max(200, rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+function draw() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  const cx = w / 2, cy = h / 2;
+  const scale = Math.min(w, h) * 0.25 * zoom;
+  pulse += 0.05;
+  if (autoRotate && !dragging) {
+    yaw += 0.014;
+    pitch = 0.16 + Math.sin(pulse * 0.5) * 0.14;
+  }
+  const pGlow = (Math.sin(pulse * 2) + 1) / 2;
+  ctx.clearRect(0, 0, w, h);
+
+  // Subtle title
+  ctx.fillStyle = "#ffe6eb";
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("ULTRON BOSS", cx, 18);
+
+  // Orbital rings
+  for (const rs of ringSpecs) {
+    ctx.beginPath();
+    ctx.strokeStyle = rs.col;
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i <= 48; i++) {
+      const t = (i / 48) * Math.PI * 2;
+      const base = rot3({ x: Math.cos(t) * rs.r, y: 0, z: Math.sin(t) * rs.r }, 0, rs.tx, rs.tz);
+      const q = proj(rot3(base, yaw * rs.ym, pitch), cx, cy, scale);
+      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    }
+    ctx.stroke();
+  }
+
+  // Geodesic neural sphere
+  const coreScale = scale * (0.64 + pGlow * 0.05);
+  const pn = nodes.map(n => proj(rot3(n, yaw, pitch), cx, cy, coreScale));
+  ctx.lineWidth = 1;
+  for (const [i, j] of edges) {
+    const a = pn[i], b = pn[j];
+    const avg = (a.d + b.d) / 2;
+    ctx.strokeStyle = avg > 1.02 ? "#ff3b5c" : (avg > 0.9 ? "#c41230" : "#5e0919");
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+
+  // Glowing center core
+  const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, (30 + pGlow * 8) * zoom);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.25, "#ff99ab");
+  grad.addColorStop(0.55, "#ff2850");
+  grad.addColorStop(1, "rgba(255,40,80,0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(cx, cy, (30 + pGlow * 8) * zoom, 0, Math.PI * 2); ctx.fill();
+
+  for (const q of pn) {
+    const nr = 1.4 + Math.max(0, (q.d - 0.8) * 3.8);
+    ctx.fillStyle = q.d > 1.06 ? "#ffe6eb" : "#ff3b5c";
+    ctx.beginPath(); ctx.arc(q.x, q.y, nr, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Orbiting labels
+  ctx.font = "bold 9px monospace";
+  labels.forEach((lbl, idx) => {
+    const a = (idx / labels.length) * Math.PI * 2 - yaw * 0.6;
+    const p = proj(rot3({ x: Math.cos(a) * 1.5, y: Math.sin(a * 2) * 0.55, z: Math.sin(a) * 1.5 }, 0, pitch * 0.5), cx, cy, scale);
+    if (p.d > 0.82) {
+      ctx.fillStyle = p.d > 1.06 ? "#ffe6eb" : "#c98b97";
+      ctx.fillText(lbl, p.x, p.y);
+    }
+  });
+
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// Mouse & Touch Controls
+canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener("pointerup", () => { dragging = false; lastPinch = null; });
+window.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  yaw += (e.clientX - lastX) * 0.012;
+  pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - lastY) * 0.012));
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 0.09 : -0.09); }, { passive: false });
+canvas.addEventListener("touchmove", e => {
+  if (e.touches.length === 2) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    if (lastPinch !== null) zoomBy((d - lastPinch) * 0.005);
+    lastPinch = d;
+  }
+}, { passive: true });
+function zoomBy(d) { zoom = Math.max(0.62, Math.min(1.85, zoom + d)); }
+function resetView() { yaw = 0; pitch = 0.16; zoom = 1.0; autoRotate = true; updateAutoBtn(); }
+function updateAutoBtn() { document.getElementById("autoBtn").textContent = autoRotate ? "◈ AUTO: ON" : "◈ AUTO: OFF"; }
+document.getElementById("autoBtn").onclick = () => { autoRotate = !autoRotate; updateAutoBtn(); };
+
+// API & Chat
+function addMsg(sender, text, cls) {
+  const log = document.getElementById("chatLog");
+  const ts = new Date().toTimeString().slice(0, 8);
+  const div = document.createElement("div");
+  div.className = "msg";
+  div.innerHTML = `<span class="ts">[${ts}]</span><span class="${cls}">${sender}: </span>`;
+  div.appendChild(document.createTextNode(text));
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function refreshState() {
+  try {
+    const res = await fetch("/api/state");
+    const data = await res.json();
+    document.getElementById("statusPill").textContent = `● ${data.snapshot.ai_provider.split(" ")[0].toUpperCase()} | ${data.snapshot.ram}`;
+    const dock = document.getElementById("agentsDock");
+    dock.innerHTML = "";
+    for (const a of data.agents) {
+      const card = document.createElement("div");
+      card.className = "agent-card";
+      card.innerHTML = `<div class="agent-top"><span>${a.name.toUpperCase()}</span><span class="agent-dot">●</span></div><div class="agent-sub">${a.last_task}</div>`;
+      dock.appendChild(card);
+    }
+  } catch (e) {
+    document.getElementById("statusPill").textContent = "● OFFLINE";
+  }
+}
+
+async function sendCmd(text) {
+  const clean = text.trim();
+  if (!clean) return;
+  if (clean.toLowerCase() === "clear") { document.getElementById("chatLog").innerHTML = ""; return; }
+  addMsg("BOSS (YOU)", clean, "sender-boss");
+  try {
+    const res = await fetch("/api/command", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: clean }),
+    });
+    const r = await res.json();
+    const cls = (r.risk_level === "high" || r.risk_level === "blocked") ? "sender-warn" : (r.agent_name === "master" ? "sender-ultron" : "sender-agent");
+    addMsg(`ULTRON → ${r.agent_name.toUpperCase()}`, r.message, cls);
+    if (r.requires_approval && r.risk_level === "high" && r.approval_id) {
+      pendingApprovalId = r.approval_id;
+      document.getElementById("approvalText").textContent = `Approve #${r.approval_id}: ${clean}`;
+      document.getElementById("approvalBar").style.display = "flex";
+    }
+    refreshState();
+  } catch (err) {
+    addMsg("ULTRON", "Connection error to local server.", "sender-warn");
+  }
+}
+
+async function decideApproval(approved) {
+  if (!pendingApprovalId) return;
+  const cmd = `${approved ? "approve" : "deny"} ${pendingApprovalId}`;
+  pendingApprovalId = null;
+  document.getElementById("approvalBar").style.display = "none";
+  await sendCmd(cmd);
+}
+
+function submitInput() {
+  const inp = document.getElementById("cmdInput");
+  const val = inp.value;
+  inp.value = "";
+  sendCmd(val);
+}
+document.getElementById("cmdInput").addEventListener("keydown", e => { if (e.key === "Enter") submitInput(); });
+
+addMsg("ULTRON BOSS", "Phone + Laptop 3D Hologram HUD online. Touch-drag / mouse-drag to rotate, pinch / scroll to zoom.", "sender-ultron");
+refreshState();
+</script>
+</body>
+</html>

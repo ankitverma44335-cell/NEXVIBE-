@@ -15,7 +15,7 @@ class RouteDecision:
 
 
 _BUILTIN_MASTER = {
-    "status", "agents", "history", "help", "clear", "commands", "approvals",
+    "status", "agents", "history", "help", "clear", "commands", "approvals", "startup status",
 }
 
 _PREFIX_RULES: list[tuple[str, tuple[str, ...]]] = [
@@ -29,7 +29,7 @@ _PREFIX_RULES: list[tuple[str, tuple[str, ...]]] = [
 _KEYWORD_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("security", ("security", "audit", "permission", "password", "secret", "api key", "block", "safe", "suraksha")),
     ("coding", ("code", "python", "script", "bug", "debug", "program", "function", "calculator app", "pytest", "unittest", "html", "javascript", "coding")),
-    ("system", ("notepad", "calculator", "chrome", "browser", "windows", "volume", "brightness", "youtube", "kholo", "chalao")),
+    ("system", ("notepad", "calculator", "chrome", "browser", "windows", "volume", "brightness", "youtube", "kholo", "chalao", "ram", "memory")),
     ("file", ("file", "folder", "directory", "rename", "move ", "organize", "banao")),
     ("research", ("search", "research", "google", "look up", "find info", "summarize", "news", "khojo")),
     ("voice", ("voice", "listen", "speak", "mic", "microphone", "wake word", "hey ultron", "hindi", "tts", "stt", "awaaz")),
