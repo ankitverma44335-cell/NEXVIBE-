@@ -1,0 +1,16 @@
+# Phase 1 requires ZERO third-party packages (uses Python stdlib: tkinter, sqlite3).
+# Optional free packages for later phases are commented out to keep 4 GB RAM lean.
+
+# --- Phase 4: Voice (Optional) ---
+# SpeechRecognition>=3.10.4
+# pyttsx3>=2.90
+# vosk>=0.3.45
+
+# --- Phase 5: Optional Free Cloud AI ---
+# google-genai>=1.0.0
+
+# --- Phase 6: Lightweight System Metrics ---
+# psutil>=6.0.0
+
+# --- Development / Testing (Optional) ---
+# pytest>=8.0.0
