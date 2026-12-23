@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="theme-color" content="#ff2850" />
 <link rel="manifest" href="/manifest.json" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
 <title>ULTRON BOSS — Hologram HUD</title>
 <style>
   :root {
@@ -422,6 +424,9 @@ document.getElementById("cmdInput").addEventListener("keydown", e => { if (e.key
 
 addMsg("ULTRON BOSS", "Phone + Laptop 3D Hologram HUD online. Touch-drag / mouse-drag to rotate, pinch / scroll to zoom.", "sender-ultron");
 refreshState();
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>

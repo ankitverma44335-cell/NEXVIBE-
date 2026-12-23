@@ -120,6 +120,12 @@ class TestPhases4To8AndWeb(unittest.TestCase):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/manifest.json", timeout=5) as resp:
                 manifest = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(manifest["short_name"], "ULTRON")
+                self.assertGreaterEqual(len(manifest["icons"]), 2)
+
+            for asset in ("/icon-192.png", "/icon-512.png", "/sw.js"):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}{asset}", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertGreater(len(resp.read()), 0)
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/state", timeout=5) as resp:
                 state = json.loads(resp.read().decode("utf-8"))

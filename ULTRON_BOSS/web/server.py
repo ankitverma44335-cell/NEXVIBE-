@@ -43,6 +43,15 @@ def make_handler(master_agent: UltronMasterAgent) -> type[BaseHTTPRequestHandler
             if route == "/manifest.json":
                 self._send_file(WEB_DIR / "manifest.json", "application/manifest+json; charset=utf-8")
                 return
+            if route == "/sw.js":
+                self._send_file(WEB_DIR / "sw.js", "application/javascript; charset=utf-8")
+                return
+            if route == "/icon-192.png":
+                self._send_file(WEB_DIR / "icon-192.png", "image/png")
+                return
+            if route == "/icon-512.png":
+                self._send_file(WEB_DIR / "icon-512.png", "image/png")
+                return
             if route == "/api/state":
                 self._send_json(
                     {
