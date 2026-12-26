@@ -1,5 +1,5 @@
 // Lightweight service worker for ULTRON BOSS PWA installability (relative paths)
-const CACHE_NAME = "ultron-boss-v2";
+const CACHE_NAME = "ultron-boss-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {

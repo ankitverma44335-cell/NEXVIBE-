@@ -176,11 +176,13 @@
 
   <div class="holo-controls">
     <button class="btn-red" id="autoBtn">◈ AUTO: ON</button>
+    <button class="btn-cyan" id="langBtn" onclick="toggleLang()">🌐 EN-IN</button>
+    <button class="btn-cyan" id="ttsBtn" onclick="toggleTTS()">🔊 VOICE: ON</button>
     <button onclick="zoomBy(-0.15)">−</button>
     <button onclick="zoomBy(0.15)">+</button>
-    <button onclick="resetView()">↺ RESET</button>
-    <button class="btn-cyan" onclick="sendCmd('status')">STATUS</button>
-    <button class="btn-cyan" onclick="sendCmd('history')">HISTORY</button>
+    <button onclick="resetView()">↺</button>
+    <button class="btn-cyan" onclick="sendCmd('battery')">🔋 BAT</button>
+    <button class="btn-red" id="installBtn" style="display:none;">📲 INSTALL</button>
   </div>
 
   <div class="hierarchy-label">▼ ULTRON BOSS → SPECIALIST AGENTS ▼</div>
@@ -194,7 +196,8 @@
       <button class="btn-red" onclick="decideApproval(false)">✕ DENY</button>
     </div>
     <div class="input-row">
-      <input type="text" id="cmdInput" placeholder="Command ULTRON (e.g. open Notepad, status)..." />
+      <button class="btn-cyan" id="micBtn" onclick="toggleMic()" title="Voice Command">🎤</button>
+      <input type="text" id="cmdInput" placeholder="Bolo ya likho (e.g. open YouTube, battery)..." />
       <button class="btn-red" onclick="submitInput()">SEND ➤</button>
     </div>
   </div>
@@ -412,13 +415,189 @@ async function refreshState() {
   }
 }
 
+let voiceLang = "en-IN";
+let ttsEnabled = true;
+let recognition = null;
+let micListening = false;
+
+function toggleLang() {
+  voiceLang = voiceLang === "en-IN" ? "hi-IN" : "en-IN";
+  document.getElementById("langBtn").textContent = voiceLang === "hi-IN" ? "🌐 HI-IN" : "🌐 EN-IN";
+  speakText(voiceLang === "hi-IN" ? "Hindi voice mode chalu ho gaya hai Boss." : "English voice mode enabled, Boss.");
+}
+
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  document.getElementById("ttsBtn").textContent = ttsEnabled ? "🔊 VOICE: ON" : "🔇 VOICE: OFF";
+  if (!ttsEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+function speakText(text) {
+  if (!ttsEnabled || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(String(text).slice(0, 220));
+    utter.lang = voiceLang;
+    utter.rate = 1.02;
+    window.speechSynthesis.speak(utter);
+  } catch (_e) {}
+}
+
+function toggleMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById("micBtn");
+  if (!SR) {
+    addMsg("VOICE AGENT", "Is browser me Web Speech API available nahi hai. Android Google Chrome use karein.", "sender-warn");
+    return;
+  }
+  if (micListening && recognition) {
+    recognition.stop();
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = voiceLang;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  micListening = true;
+  micBtn.textContent = "🔴";
+  micBtn.style.borderColor = "#ff2850";
+  addMsg("VOICE AGENT", `Sun raha hoon (${voiceLang})... boliye Boss!`, "sender-agent");
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    if (transcript) sendCmd(transcript);
+  };
+  recognition.onerror = (event) => {
+    addMsg("VOICE AGENT", `Mic error: ${event.error}. Chrome mic permission check karein.`, "sender-warn");
+  };
+  recognition.onend = () => {
+    micListening = false;
+    micBtn.textContent = "🎤";
+    micBtn.style.borderColor = "";
+  };
+  recognition.start();
+}
+
+const PHONE_APPS = {
+  youtube: "https://m.youtube.com",
+  whatsapp: "https://web.whatsapp.com",
+  instagram: "https://www.instagram.com",
+  google: "https://www.google.com",
+  maps: "https://maps.google.com",
+  gmail: "https://mail.google.com",
+  spotify: "https://open.spotify.com",
+  github: "https://github.com",
+};
+
+async function handlePhoneCommand(raw) {
+  const clean = raw.trim();
+  const t = clean.toLowerCase();
+
+  if (t.includes("battery") || t.includes("charge")) {
+    if (navigator.getBattery) {
+      const bat = await navigator.getBattery();
+      const pct = Math.round(bat.level * 100);
+      const chg = bat.charging ? "charging par hai" : "charging par nahi hai";
+      return `Phone battery ${pct}% hai (${chg}).`;
+    }
+    return "Battery API is browser me supported nahi hai (Chrome Android par chalti hai).";
+  }
+
+  if (t.includes("vibrate") || t.includes("buzz") || t.includes("hilao")) {
+    if (navigator.vibrate) {
+      navigator.vibrate([200, 100, 200]);
+      return "Phone vibrate kar diya, Boss!";
+    }
+    return "Vibration is device/browser me supported nahi hai.";
+  }
+
+  if (t === "time" || t.includes("time kya") || t.includes("samay") || t === "date") {
+    const now = new Date();
+    const out = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short", year: "numeric" });
+    return `Abhi samay hai: ${out} (IST).`;
+  }
+
+  // Phone call intent: "call 9876543210"
+  const callMatch = clean.match(/^call\s+([+\d\s-]{6,})/i);
+  if (callMatch) {
+    const num = callMatch[1].replace(/\s+/g, "");
+    window.location.href = `tel:${num}`;
+    return `Dialer khol raha hoon: ${num}. Safety ke liye final Call button aap dabayein.`;
+  }
+
+  // SMS intent: "sms 9876543210 Hello"
+  const smsMatch = clean.match(/^sms\s+([+\d-]+)\s+(.+)$/i);
+  if (smsMatch) {
+    const num = smsMatch[1];
+    const body = encodeURIComponent(smsMatch[2]);
+    window.location.href = `sms:${num}?body=${body}`;
+    return `SMS app khol raha hoon ${num} ke liye.`;
+  }
+
+  // WhatsApp direct chat: "whatsapp 919876543210 Hello"
+  const waMatch = clean.match(/^whatsapp\s+(\d{8,15})(?:\s+(.+))?$/i);
+  if (waMatch) {
+    const num = waMatch[1];
+    const msg = encodeURIComponent(waMatch[2] || "");
+    window.open(`https://wa.me/${num}?text=${msg}`, "_blank");
+    return `WhatsApp chat khol raha hoon: ${num}.`;
+  }
+
+  // YouTube search: "youtube <query>"
+  if (t.startsWith("youtube ") && !t.includes("kholo")) {
+    const q = clean.slice(8).trim();
+    window.open(`https://m.youtube.com/results?search_query=${encodeURIComponent(q)}`, "_blank");
+    return `YouTube par search kar raha hoon: ${q}`;
+  }
+
+  // Google search: "search <q>" / "google <q>" / "khojo <q>"
+  const searchMatch = clean.match(/^(?:search|google|khojo)\s+(.+)$/i);
+  if (searchMatch) {
+    const q = searchMatch[1].trim();
+    window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, "_blank");
+    return `Google par search kar raha hoon: ${q}`;
+  }
+
+  // Open approved apps/sites: "open youtube" / "youtube kholo"
+  for (const [name, url] of Object.entries(PHONE_APPS)) {
+    if (t.includes(`open ${name}`) || t.includes(`${name} kholo`) || t === name) {
+      window.open(url, "_blank");
+      return `${name.toUpperCase()} khol raha hoon, Boss!`;
+    }
+  }
+
+  if (t.includes("help") || t.includes("commands")) {
+    return (
+      "Voice & Phone Commands:\n" +
+      "• open youtube / whatsapp kholo / open maps / open instagram / open gmail / open spotify\n" +
+      "• search <topic> / youtube <song>\n" +
+      "• call <number> / sms <number> <msg> / whatsapp <91number> <msg>\n" +
+      "• battery / vibrate / time / status / agents / clear\n" +
+      "Note: Wi-Fi, Bluetooth, Flashlight & Volume web browser (PWA) se silently control nahi ho sakte (Android security)."
+    );
+  }
+  return null;
+}
+
 async function sendCmd(text) {
   const clean = text.trim();
   if (!clean) return;
   if (clean.toLowerCase() === "clear") { document.getElementById("chatLog").innerHTML = ""; return; }
   addMsg("BOSS (YOU)", clean, "sender-boss");
+
+  // 1. Check direct safe Phone + Voice commands first (works on BOTH phone & laptop!)
+  const phoneReply = await handlePhoneCommand(clean);
+  if (phoneReply !== null) {
+    addMsg("ULTRON → PHONE", phoneReply, "sender-agent");
+    speakText(phoneReply);
+    return;
+  }
+
+  // 2. If laptop server is offline, answer in standalone mobile mode.
   if (!localServerOnline) {
-    addMsg("ULTRON BOSS", offlineReply(clean), "sender-ultron");
+    const rep = offlineReply(clean);
+    addMsg("ULTRON BOSS", rep, "sender-ultron");
+    speakText(rep);
     return;
   }
   try {
@@ -431,6 +610,7 @@ async function sendCmd(text) {
     const r = await res.json();
     const cls = (r.risk_level === "high" || r.risk_level === "blocked") ? "sender-warn" : (r.agent_name === "master" ? "sender-ultron" : "sender-agent");
     addMsg(`ULTRON → ${r.agent_name.toUpperCase()}`, r.message, cls);
+    speakText(r.message.split("\n")[0]);
     if (r.requires_approval && r.risk_level === "high" && r.approval_id) {
       pendingApprovalId = r.approval_id;
       document.getElementById("approvalText").textContent = `Approve #${r.approval_id}: ${clean}`;
@@ -439,7 +619,9 @@ async function sendCmd(text) {
     refreshState();
   } catch (err) {
     localServerOnline = false;
-    addMsg("ULTRON BOSS", offlineReply(clean), "sender-ultron");
+    const rep = offlineReply(clean);
+    addMsg("ULTRON BOSS", rep, "sender-ultron");
+    speakText(rep);
   }
 }
 
